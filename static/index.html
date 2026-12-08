@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>فیت‌پلن</title>
+<meta name="claude:search" content="Persian Telegram Mini App that collects body stats and goals, then shows an AI-made gym workout plan and daily meal plan. Step-by-step form with sliders, then a result page with calories, macros, workout days and meals.">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#EEF0F4;--card:#fff;--ink:#151B26;--mute:#6B7585;--line:#D9DEE7;--cobalt:#2B50E6;--coral:#F2603F;--sun:#F5B83D;
+--r:22px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#11151D;--card:#1A2030;--ink:#EEF1F7;--mute:#98A2B5;--line:#2A3248;--cobalt:#6F8BFF;--coral:#FF8161;color-scheme:dark}}
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;font-size:15px;line-height:1.7}
+body{padding:env(safe-area-inset-top,0) 16px calc(96px + env(safe-area-inset-bottom,0))}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 0 8px}
+h1{font-size:22px;font-weight:800}
+.dots{display:flex;gap:6px}.dots i{width:22px;height:6px;border-radius:9px;background:var(--line)}.dots i.on{background:var(--cobalt)}
+h2{font-size:20px;font-weight:800;margin:14px 0 4px}.sub{color:var(--mute);margin-bottom:16px}
+.card{background:var(--card);border-radius:var(--r);padding:16px;margin-bottom:12px;border:1px solid var(--line)}
+label{display:block;font-weight:600;margin:4px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 16px;font:inherit;cursor:pointer}
+.chip.on{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.big{display:flex;align-items:baseline;gap:6px}.big b{font-size:44px;font-weight:800;line-height:1.1}.big span{color:var(--mute)}
+input[type=range]{width:100%;accent-color:var(--cobalt);height:36px}
+input[type=text]{width:100%;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:12px;font:inherit;margin-bottom:12px}
+.nav{position:fixed;inset:auto 0 0 0;display:flex;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0));background:var(--bg);border-top:1px solid var(--line)}
+.btn{flex:1;border:0;border-radius:16px;padding:14px;font:inherit;font-weight:800;background:var(--cobalt);color:#fff;cursor:pointer}
+.btn.ghost{flex:0 0 90px;background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.hide{display:none!important}
+.center{text-align:center;padding:60px 10px}
+.pulse{width:64px;height:64px;border-radius:50%;background:var(--cobalt);margin:0 auto 18px;animation:p 1.1s ease-in-out infinite alternate}
+@keyframes p{to{transform:scale(1.25);opacity:.45}}@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+.kcal{font-size:56px;font-weight:800;line-height:1.1}
+.bar{display:flex;height:14px;border-radius:9px;overflow:hidden;margin:12px 0 8px}
+.bar i{display:block}.legend{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.tabs{display:flex;background:var(--card);border-radius:16px;padding:4px;margin:12px 0;border:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;color:var(--mute);font:inherit;font-weight:600;padding:10px;border-radius:12px;cursor:pointer}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+details{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 16px;margin-bottom:10px}
+summary{font-weight:800;cursor:pointer}summary small{color:var(--mute);font-weight:400;margin-inline-start:8px}
+.ex{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px dashed var(--line)}
+.ex em{font-style:normal;color:var(--mute);font-size:13px;white-space:nowrap}
+.meal{padding:10px 0;border-top:1px dashed var(--line)}.meal:first-child{border:0}.meal b{color:var(--coral)}
+.note{color:var(--mute);font-size:12.5px;text-align:center;margin-top:14px}
+</style>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header><h1>فیت‌پلن</h1><div class="dots" id="dots"></div></header>
+
+<main id="wizard">
+  <section class="step" data-s="0">
+    <h2>هدفت چیه؟</h2><p class="sub">برنامه رو بر اساس هدفت می‌چینیم.</p>
+    <div class="card"><label>هدف</label><div class="chips" data-k="goal" data-o="کاهش چربی|حجم‌گیری|تناسب اندام|افزایش قدرت"></div>
+    <label>جنسیت</label><div class="chips" data-k="gender" data-o="مرد|زن"></div></div>
+  </section>
+  <section class="step hide" data-s="1">
+    <h2>مشخصات بدنی</h2><p class="sub">برای محاسبه کالری و حجم تمرین لازمه.</p>
+    <div class="card"><label>سن</label><div class="big"><b id="v-age"></b><span>سال</span></div><input type="range" data-r="age" min="14" max="80"></div>
+    <div class="card"><label>قد</label><div class="big"><b id="v-height"></b><span>سانتی‌متر</span></div><input type="range" data-r="height" min="130" max="220"></div>
+    <div class="card"><label>وزن</label><div class="big"><b id="v-weight"></b><span>کیلوگرم</span></div><input type="range" data-r="weight" min="35" max="200"></div>
+    <div class="card"><label>وزن هدف</label><div class="big"><b id="v-target_weight"></b><span>کیلوگرم</span></div><input type="range" data-r="target_weight" min="35" max="200"></div>
+  </section>
+  <section class="step hide" data-s="2">
+    <h2>تمرین</h2><p class="sub">چقدر وقت و امکانات داری؟</p>
+    <div class="card"><label>سطح تجربه</label><div class="chips" data-k="level" data-o="مبتدی|متوسط|پیشرفته"></div>
+    <label>روز تمرین در هفته</label><div class="chips" data-k="days" data-o="2|3|4|5|6"></div>
+    <label>محل تمرین</label><div class="chips" data-k="place" data-o="باشگاه کامل|وزنه آزاد خانگی|وزن بدن"></div></div>
+  </section>
+  <section class="step hide" data-s="3">
+    <h2>تغذیه</h2><p class="sub">هرچی دقیق‌تر بگی، برنامه بهتر می‌شه.</p>
+    <div class="card"><label>تعداد وعده در روز</label><div class="chips" data-k="meals" data-o="3|4|5|6"></div>
+    <label>حساسیت یا غذاهایی که نمی‌خوری</label><input type="text" id="allergies" maxlength="200" placeholder="مثلا لاکتوز، بادام‌زمینی">
+    <label>آسیب‌دیدگی، بیماری یا توضیحات دیگر</label><input type="text" id="notes" maxlength="300" placeholder="مثلا درد زانو"></div>
+  </section>
+</main>
+
+<section id="loading" class="center hide"><div class="pulse"></div><h2>در حال ساخت برنامه</h2><p class="sub">معمولا ۲۰ تا ۴۰ ثانیه طول می‌کشه.</p></section>
+
+<section id="paywall" class="center hide"><h2>سهمیه رایگانت تمام شد</h2>
+  <p class="sub">با اشتراک، هر وقت خواستی برنامه جدید بساز و برنامه‌ات رو به‌روز کن.</p>
+  <button class="btn" id="buy" style="width:100%">تهیه اشتراک</button></section>
+
+<section id="error" class="center hide"><h2>خطا</h2><p class="sub" id="errmsg"></p><button class="btn" style="width:100%" id="retry">تلاش دوباره</button></section>
+
+<section id="result" class="hide"></section>
+
+<div class="nav" id="nav"><button class="btn ghost" id="back">قبلی</button><button class="btn" id="next">بعدی</button></div>
+
+<div id="app" class="hide"><main id="pane"></main><nav id="tabs"></nav></div>
+<div id="pay" class="hide"></div>
+<div id="toast"></div>
+
+<script>
+const tg = window.Telegram?.WebApp; tg?.ready(); tg?.expand();
+const S = {goal:'تناسب اندام',gender:'مرد',age:25,height:175,weight:75,target_weight:70,level:'مبتدی',days:3,place:'باشگاه کامل',meals:4};
+const steps=[...document.querySelectorAll('.step')]; let cur=0;
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const buzz=()=>tg?.HapticFeedback?.selectionChanged();
+
+document.querySelectorAll('.chips').forEach(box=>{
+  const k=box.dataset.k;
+  box.dataset.o.split('|').forEach(o=>{
+    const b=el('button','chip'+(String(S[k])===o?' on':''),o); b.type='button';
+    b.onclick=()=>{S[k]=isNaN(o)?o:+o;box.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));buzz()};
+    box.append(b);
+  });
+});
+document.querySelectorAll('[data-r]').forEach(r=>{
+  const k=r.dataset.r; r.value=S[k]; $('v-'+k).textContent=S[k];
+  r.oninput=()=>{S[k]=+r.value;$('v-'+k).textContent=r.value};
+});
+
+function show(i){
+  cur=i; steps.forEach((s,j)=>s.classList.toggle('hide',j!==i));
+  $('dots').replaceChildren(...steps.map((_,j)=>el('i',j<=i?'on':'')));
+  $('back').classList.toggle('hide',i===0);
+  $('next').textContent=i===steps.length-1?'بساز برنامه‌ام رو':'بعدی';
+  scrollTo(0,0);
+}
+$('back').onclick=()=>show(cur-1);
+$('next').onclick=()=>cur<steps.length-1?show(cur+1):generate();
+$('retry').onclick=()=>generate();
+
+function view(name){
+  ['wizard','loading','paywall','error','result'].forEach(id=>$(id).classList.toggle('hide',id!==name));
+  $('nav').classList.toggle('hide',name!=='wizard'); $('dots').classList.toggle('hide',name!=='wizard');
+}
+function fail(msg){$('errmsg').textContent=msg;view('error')}
+
+async function generate(){
+  S.allergies=$('allergies').value.trim(); S.notes=$('notes').value.trim();
+  view('loading');
+  try{
+    const r=await fetch('/api/plan',{method:'POST',headers:{'Content-Type':'application/json','X-Init-Data':tg?.initData||''},body:JSON.stringify(S)});
+    const j=await r.json().catch(()=>({}));
+    if(r.status===402){
+      view('wizard'); window.showPaywall(); return;
+    }
+    if(!r.ok) return fail(j.detail||'مشکلی پیش آمد.');
+    try{localStorage.setItem('plan',JSON.stringify(j.plan))}catch(e){}
+    tg?.HapticFeedback?.notificationOccurred('success'); window.bootApp();
+  }catch(e){fail('ارتباط با سرور برقرار نشد.')}
+}
+
+function render(p){
+  const root=$('result'); root.replaceChildren();
+  const hero=el('div','card');
+  hero.append(el('div','sub','کالری روزانه پیشنهادی'));
+  const k=el('div','kcal',(p.calories||0).toLocaleString('fa')); hero.append(k);
+  const m=p.macros||{}, tot=(m.protein||0)+(m.carbs||0)+(m.fat||0)||1;
+  const bar=el('div','bar');
+  [['protein','var(--cobalt)'],['carbs','var(--sun)'],['fat','var(--coral)']].forEach(([n,c])=>{
+    const s=el('i'); s.style.cssText=`width:${(m[n]||0)/tot*100}%;background:${c}`; bar.append(s)});
+  const lg=el('div','legend');
+  lg.append(el('span',null,`پروتئین ${m.protein||0}g`),el('span',null,`کربوهیدرات ${m.carbs||0}g`),el('span',null,`چربی ${m.fat||0}g`));
+  hero.append(bar,lg,el('p','sub',p.summary||'')); hero.lastChild.style.margin='12px 0 0';
+  root.append(hero);
+
+  const tabs=el('div','tabs'), tw=el('button','on','تمرین'), tm=el('button',null,'تغذیه'); tabs.append(tw,tm);
+  const wp=el('div'), mp=el('div','hide');
+  (p.workout||[]).forEach((d,i)=>{
+    const det=el('details'); if(i===0)det.open=true;
+    const s=el('summary',null,d.day||''); s.append(el('small',null,d.focus||'')); det.append(s);
+    (d.exercises||[]).forEach(x=>{const row=el('div','ex'); row.append(el('span',null,x.name),el('em',null,`${x.sets}×${x.reps} · ${x.rest||''}`)); det.append(row)});
+    wp.append(det);
+  });
+  const mc=el('div','card');
+  (p.meals||[]).forEach(x=>{const r=el('div','meal'); const b=el('b',null,x.name); r.append(b,el('div',null,x.items),el('small',null,`${x.kcal||''} کیلوکالری`)); r.lastChild.style.color='var(--mute)'; mc.append(r)});
+  mp.append(mc);
+  const tipc=el('div','card'); (p.tips||[]).forEach(t=>tipc.append(el('p',null,'• '+t)));
+  root.append(tabs,wp,mp,tipc,el('p','note','این برنامه توسط هوش مصنوعی ساخته شده و جایگزین مشورت پزشک یا مربی نیست.'));
+  tw.onclick=()=>{tw.classList.add('on');tm.classList.remove('on');wp.classList.remove('hide');mp.classList.add('hide')};
+  tm.onclick=()=>{tm.classList.add('on');tw.classList.remove('on');mp.classList.remove('hide');wp.classList.add('hide')};
+  const again=el('button','btn','ساخت برنامه جدید'); again.style.cssText='width:100%;margin-top:12px';
+  again.onclick=()=>{view('wizard');show(0)}; root.append(again);
+  view('result'); scrollTo(0,0);
+}
+
+show(0); view('wizard');
+
+</script>
+<script src="/static/app.js"></script>
+</body>
+</html>
